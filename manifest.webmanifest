@@ -1,0 +1,13 @@
+{
+"name":"UCHY — учёба и термины",
+"short_name":"UCHY",
+"description":"Тренировка терминов и подготовка к экзамену.",
+"lang":"ru",
+"start_url":"./",
+"scope":"./",
+"display":"standalone",
+"orientation":"portrait",
+"background_color":"#0c0e17",
+"theme_color":"#11131f",
+"icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
