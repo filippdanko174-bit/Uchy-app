@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11131f"><meta name="description" content="UCHY — приложение для изучения терминов и подготовки к экзамену.">
+<title>UCHY — учись в своём темпе</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<a class="brand" href="#" data-view="home"><b class="brand-mark">u.</b><b>UCHY</b></a>
+<div class="top-actions"><span class="sync-pill" id="syncState"><i></i><span id="syncText">Подключаем таблицу</span></span><button class="icon-btn" id="installBtn" aria-label="Установить" hidden>⇩</button><button class="icon-btn" id="settingsBtn" aria-label="Настройки">⚙</button></div>
+</header>
+<main>
+<section class="view active" id="homeView">
+<div class="hero">
+<div class="eyebrow"><i></i> ТВОЯ УЧЁБА, ТВОЙ РИТМ</div>
+<h1>Знания, которые<br><span>остаются с тобой.</span></h1>
+<p>Тренируй память, повторяй термины и спокойно готовься к проверке знаний.</p>
+<div class="hero-stats"><div><b id="termCount">—</b><small>терминов</small></div><div><b id="accuracyHome">0%</b><small>точность</small></div><div><b id="pointsHome">0</b><small>баллов</small></div></div>
+<div class="orb"></div>
+</div>
+<div class="section-head"><div><small>НАЧНИ СЕЙЧАС</small><h2>Выбери режим</h2></div><span>01 / 02</span></div>
+<div class="modes">
+<button class="mode-card" id="practiceBtn"><span class="mode-icon green">▤</span><b>Тренировка</b><p>Учись без спешки. Две жизни на попытку.</p><span class="mode-foot">10 вопросов <i>↗</i></span></button>
+<button class="mode-card" id="examBtn"><span class="mode-icon purple">✓</span><b>Экзамен</b><p>Проверь себя. Одна ошибка завершает попытку.</p><span class="mode-foot">Без подсказок <i>↗</i></span></button>
+</div>
+<div class="section-head"><div><small>ТВОЙ ПРОГРЕСС</small><h2>Уже получается</h2></div><button class="link-btn" data-view="stats">Подробнее ↗</button></div>
+<div class="progress-card">
+<div class="progress-head"><div><small>Всего правильных ответов</small><b id="correctTotal">0</b></div><span class="pill" id="accuracyBadge">0% верно</span></div>
+<div class="progress-track"><i id="homeProgressFill"></i></div><div class="progress-foot"><span id="answeredTotal">0 ответов</span><span id="sessionsTotal">0 тренировок</span></div>
+</div>
+<div class="data-note"><b>i</b><div><strong>Подключение таблицы</strong><p id="dataNoteText">Загружаем термины из Google Таблицы.</p></div><button id="noteSettingsBtn">↗</button></div>
+</section>
+<section class="view" id="studyView">
+<div class="study-top"><button class="back-btn" id="quitStudyBtn">←</button><div><small id="modeLabel">ТРЕНИРОВКА</small><b id="questionCounter">Вопрос 1 из 10</b></div><span class="lives" id="livesDisplay">♥ ♥</span></div>
+<div class="question-track"><i id="questionProgressFill"></i></div>
+<div class="question-card"><small id="questionTag">ВЫБЕРИ ПРАВИЛЬНОЕ ОПРЕДЕЛЕНИЕ</small><p>Что означает термин?</p><h2 id="questionTerm">Загрузка...</h2><span>Выбери один вариант ответа</span></div>
+<div class="answers-title"><b>ВАРИАНТЫ ОТВЕТА</b><small id="answerCountLabel">4 варианта</small></div>
+<div id="answerList" class="answer-list"></div><div id="feedback" class="feedback" hidden></div>
+<button class="primary-btn next-btn" id="nextQuestionBtn" hidden>Дальше <span>→</span></button>
+</section>
+<section class="view" id="libraryView">
+<div class="page-head"><small>ВСЯ ТЕОРИЯ В ОДНОМ МЕСТЕ</small><h1>Словарь</h1><p>Просматривай термины и повторяй определения в удобном темпе.</p></div>
+<label class="search"><span>⌕</span><input id="librarySearch" type="search" placeholder="Найти термин..." autocomplete="off"></label>
+<div class="library-meta"><span id="libraryCount">0 терминов</span><small>ИСТОЧНИК: ТВОЯ ТАБЛИЦА</small></div>
+<div id="termList" class="term-list"></div><div id="libraryEmpty" class="empty-state" hidden><b>Ничего не найдено</b><p>Попробуй изменить запрос или проверь подключение таблицы.</p></div>
+</section>
+<section class="view" id="statsView">
+<div class="page-head"><small>ТВОЯ ДИНАМИКА</small><h1>Статистика</h1><p>Каждый ответ приближает тебя к уверенным знаниям.</p></div>
+<div class="stats-grid">
+<div class="stat"><small>Баллы</small><b id="statsPoints">0</b><span>За правильные ответы</span></div><div class="stat"><small>Точность</small><b id="statsAccuracy">0%</b><span>Доля верных ответов</span></div><div class="stat"><small>Правильно</small><b id="statsCorrect">0</b><span>Верных ответов</span></div><div class="stat"><small>Попытки</small><b id="statsSessions">0</b><span>Завершённых занятий</span></div>
+</div>
+<div class="progress-card stats-progress"><div class="progress-head"><div><small>Общий результат</small><b id="statsRatio">0 из 0</b></div><span class="pill" id="statsPercent">0%</span></div><div class="progress-track"><i id="statsProgressFill"></i></div><p>Статистика хранится на этом устройстве.</p></div>
+<button class="secondary-btn" id="resetStatsBtn">Сбросить статистику</button>
+</section>
+</main>
+<nav class="bottom-nav"><button class="nav-item active" data-view="home"><span>⌂</span>Главная</button><button class="nav-item" data-view="library"><span>▤</span>Словарь</button><button class="nav-item" data-view="stats"><span>▥</span>Прогресс</button></nav>
+</div>
+<div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<div class="modal-head"><div><small>ИСТОЧНИК ДАННЫХ</small><h2 id="modalTitle">Настройки</h2></div><button class="icon-btn" id="closeModalBtn">×</button></div>
+<p>UCHY загружает термины из Google Таблицы. Таблица должна быть доступна для просмотра по ссылке.</p>
+<label for="csvUrlInput">CSV-ссылка на таблицу</label><input class="text-input" id="csvUrlInput" type="url" placeholder="https://docs.google.com/.../export?format=csv">
+<button class="primary-btn" id="saveUrlBtn">Сохранить и загрузить <span>→</span></button>
+<div class="or"><i></i>ИЛИ<i></i></div><input type="file" id="csvFileInput" accept=".csv,text/csv,.tsv,text/tab-separated-values" hidden>
+<button class="secondary-btn" id="importCsvBtn">Импортировать CSV-файл</button>
+<small class="fineprint">Импортированный файл обрабатывается прямо на устройстве. Для автосинхронизации включи просмотр таблицы по ссылке. Не открывай доступ к личным данным.</small><div class="modal-status" id="modalStatus"></div>
+</section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./app.js" defer></script>
+</body></html>
