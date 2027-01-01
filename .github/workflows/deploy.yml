@@ -18,7 +18,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: \${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,6 +27,20 @@ jobs:
         run: node --check app.js
       - name: Validate manifest
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8'))"
+      - name: Validate bundled workbook data
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const zlib = require("node:zlib");
+          const encoded = Array.from({ length: 12 }, (_, i) =>
+            fs.readFileSync("terms-data-" + (i + 1) + ".b64", "utf8")
+          ).join("");
+          const workbook = JSON.parse(zlib.gunzipSync(Buffer.from(encoded, "base64")).toString("utf8"));
+          if (!Array.isArray(workbook[1]) || workbook[1].length !== 296) {
+            throw new Error("Workbook dataset must contain 296 cards");
+          }
+          console.log("Validated " + workbook[1].length + " cards");
+          NODE
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
