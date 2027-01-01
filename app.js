@@ -1,8 +1,7 @@
 (() => {
   "use strict";
 
-  const SHEET_ID = "1S8Z6_1vxEBw4Cq9_9Ix9yxQUQs3CKCsnFUOZQSUOYQk";
-  const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/export?format=csv&gid=0";
+  const DEFAULT_CSV_URL = "";
   const $ = id => document.getElementById(id);
   const LETTERS = ["А", "Б", "В", "Г"];
 
@@ -231,37 +230,86 @@
     renderAll();
   }
 
+  async function loadBundledData() {
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, (_, index) =>
+        fetch("./terms-data-" + (index + 1) + ".b64", { cache: "no-store" })
+      )
+    );
+    for (const response of responses) {
+      if (!response.ok) throw new Error("Не удалось загрузить часть встроенной базы.");
+    }
+
+    const encoded = (await Promise.all(responses.map(response => response.text()))).join("").replace(/\s+/g, "");
+    const binary = atob(encoded);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("Браузер не поддерживает распаковку базы. Обнови Chrome.");
+    }
+
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const packed = JSON.parse(await new Response(stream).text());
+    if (!Array.isArray(packed) || !Array.isArray(packed[0]) || !Array.isArray(packed[1])) {
+      throw new Error("Формат встроенной базы повреждён.");
+    }
+
+    const categories = packed[0];
+    const kinds = ["rule", "term", "abbr", "fact", "note"];
+    const terms = packed[1].map(entry => ({
+      term: String(entry[0] || ""),
+      definition: String(entry[1] || ""),
+      category: String(categories[entry[2]] || ""),
+      kind: kinds[entry[3]] || "rule"
+    })).filter(entry => entry.term && entry.definition);
+
+    if (terms.length !== 296) {
+      throw new Error("Встроенная база неполная: получено " + terms.length + " карточек вместо 296.");
+    }
+
+    saveTerms(terms);
+    setSync("База из Excel", "ok");
+    $("dataNoteText").textContent = "Загружено " + terms.length + " карточек из Excel. База сохранена на устройстве.";
+    return terms;
+  }
+
   async function loadSheet() {
-    setSync("Загружаем таблицу", "");
-    $("dataNoteText").textContent = "Пробуем получить CSV из Google Таблицы...";
-    try {
-      const url = state.settings.csvUrl || DEFAULT_CSV_URL;
-      const response = await fetch(url, { cache: "no-store", mode: "cors" });
-      if (!response.ok) throw new Error("Google Таблица ответила кодом " + response.status);
-      const csv = await response.text();
-      if (/<html[\s>]|accounts\.google|ServiceLogin/i.test(csv.slice(0, 1200))) {
-        throw new Error("Таблица недоступна для просмотра по ссылке.");
+    setSync("Загружаем базу", "");
+    const url = state.settings.csvUrl;
+    if (url) {
+      try {
+        const response = await fetch(url, { cache: "no-store", mode: "cors" });
+        if (!response.ok) throw new Error("Источник ответил кодом " + response.status);
+        const csv = await response.text();
+        if (/<html[\s>]|accounts\.google|ServiceLogin/i.test(csv.slice(0, 1200))) {
+          throw new Error("Таблица недоступна для просмотра по ссылке.");
+        }
+        const terms = buildTerms(csv);
+        saveTerms(terms);
+        setSync("Таблица обновлена", "ok");
+        $("dataNoteText").textContent = "Синхронизация завершена. Загружено " + terms.length + " карточек.";
+        $("modalStatus").textContent = "Успешно загружено: " + terms.length + " карточек.";
+        return;
+      } catch (error) {
+        $("modalStatus").textContent = "CSV не загрузился: " + error.message + " Используется база из Excel.";
       }
-      const terms = buildTerms(csv);
-      saveTerms(terms);
-      setSync("Таблица обновлена", "ok");
-      $("dataNoteText").textContent = "Синхронизация завершена. Загружено " + terms.length + " терминов.";
-      $("modalStatus").textContent = "Успешно загружено: " + terms.length + " терминов.";
+    }
+
+    try {
+      await loadBundledData();
     } catch (error) {
       const cached = readJSON("uchy_terms_cache", []);
       if (Array.isArray(cached) && cached.length) {
         state.terms = cached;
         setSync("Сохранённая база", "ok");
-        $("dataNoteText").textContent = "Не удалось обновить таблицу. Используется сохранённая база: " + cached.length + " терминов.";
+        $("dataNoteText").textContent = "Не удалось загрузить источники. Используется сохранённая база: " + cached.length + " карточек.";
         renderAll();
       } else {
-        setSync("Нет доступа к таблице", "error");
-        $("dataNoteText").textContent = error.message || "Не удалось загрузить данные. Проверь ссылку или импортируй CSV.";
+        setSync("Ошибка загрузки базы", "error");
+        $("dataNoteText").textContent = error.message || "Не удалось загрузить встроенную базу.";
         renderAll();
       }
     }
   }
-
   function openSettings() {
     $("csvUrlInput").value = state.settings.csvUrl || DEFAULT_CSV_URL;
     $("modalStatus").textContent = "";
@@ -318,6 +366,11 @@
     $("questionCounter").textContent = "Вопрос " + (session.index + 1) + " из " + session.queue.length;
     $("questionProgressFill").style.width = (session.index / session.queue.length * 100) + "%";
     $("questionTerm").textContent = question.term;
+    $("questionPrompt").textContent = question.prompt ||
+      (question.kind === "rule" ? "Что устанавливает этот пункт?" :
+       question.kind === "abbr" ? "Что означает это сокращение?" :
+       question.kind === "term" ? "Что означает этот термин?" : "Что говорится в этом правиле?");
+    $("questionTag").textContent = question.category || (session.mode === "exam" ? "ЭКЗАМЕН" : "ТРЕНИРОВКА");
     $("answerCountLabel").textContent = options.length + " варианта";
     $("livesDisplay").innerHTML = session.mode === "exam"
       ? "ЭКЗАМЕН"
